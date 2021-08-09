@@ -25,7 +25,7 @@ async def on_ready():
 
 @client.command()
 async def rps(ctx, member: d.Member = None):
-    if member is None:
+    if member is None or member.display_name == 'aLL iN':
         comp = random.choice(ch1)
         yet = d.Embed(title=f"{ctx.author.display_name}'s Rock Paper Scissors Game!",
                       description=f"**You haven't clicked on any button yet!**", colour=d.Colour.blue())
@@ -66,7 +66,26 @@ async def rps(ctx, member: d.Member = None):
             pass
 
     else:
-        comp = random.choice(ch1)
+        confirm_embed = d.Embed(
+            title=f'**{ctx.author.display_name} Invited you to a Rock Paper Scissors Game**',
+            description='Accept or Reject?', colour=d.Colour.blue()
+        )
+        m_2 = await member.send(embed=confirm_embed, components=[[Button(style=4, label='✅'), Button(style=3, label='❌')]])
+        choose = await client.wait_for('button_click', timeout=20)
+        choice = choose.component.label
+        if choice == '✅':
+            await ctx.send(f"**{member.display_name} Accepted {ctx.author.display_name}'s Request**")
+            accept = d.Embed(
+                title='Accepted', description=f'Your game with {ctx.author.display_name} will start soon', colour=d.Colour.green()
+            )
+            await m_2.edit(embed=accept, components=[])
+        else:
+            await ctx.send(f"**{member.display_name} Rejected {ctx.author.display_name}'s Request**")
+            reject = d.Embed(
+                title='Rejected', description=f"{ctx.author.display_name}'s Request was rejected", colour=d.Colour.red()
+            )
+            await m_2.edit(embed=reject, components=[])
+            return
         yet = d.Embed(title=f"{ctx.author.display_name} and {member.display_name}'s Rock Paper Scissors Game!",
                       description=f"**You haven't clicked on any button yet!**", colour=d.Colour.blue())
 
@@ -78,51 +97,68 @@ async def rps(ctx, member: d.Member = None):
 
         try:
             button_presssed =d.Embed(
-                title='__**Button Successfully Pressed**__', description=f'Waiting for {member.display_name} choice'
+                title='__**Button Successfully Pressed**__', description=f'Waiting for {member.display_name} choice',
+                colour=d.Colour.blue()
             )
-            res = await client.wait_for("button_click", timeout=60)
+            button_presssed_2 =d.Embed(
+                title=f'__**{ctx.author.display_name} Made His Choice!**__', description=f'**What do you want to choose?**', colour = d.Colour.blue()
+            )
+            res = await client.wait_for("button_click", timeout=20)
+            await m.edit(embed=button_presssed, components=[])
             player = res.component.label
-            m.edit(embed=button_presssed)
-            m_2 = await member.send(embed=yet, components=[
+
+            await m_2.edit(embed=button_presssed_2, components=[
                 [Button(style=1, label='Rock'), Button(style=3, label='Paper'), Button(style=4, label='Scissors')]])
             def check(rep):
-                return member == rep.user and res.channel(type) == d.DMChannel
+                return res.channel(type) == d.DMChannel
 
-            res_2 = await client.wait_for("button_click", timeout=60)
-            await m_2.edit(embed=button_presssed)
+            res_2 = await client.wait_for("button_click", timeout=20)
             comp = res_2.component.label
             lost = d.Embed(title=f"**{ctx.author.display_name}, You Lost!**",
-                           description=f"**You have Lost  coins! {member.display_name} chose {comp}.**",
+                           description=f"**You have Lost! {member.display_name} chose {comp} and You chose {player}.**",
                            colour=d.Colour.red())
             win = d.Embed(title=f"**{ctx.author.display_name}, You Won!**",
-                          description=f"**You have Won  coins! {member.display_name} chose {comp}.**",
+                          description=f"**You have Won! {member.display_name} chose {comp} and You chose {ctx.author.display_name}.**",
                           colour=d.Colour.green())
             tie = d.Embed(title=f"**{ctx.author.display_name}, You Are In a Tie With {member.display_name}!**",
                           description=f"**Tie! You and {member.display_name} chose {comp}**", colour=d.Colour.blue())
             too_late = d.Embed(title=f"**{ctx.author.display_name}, You didn't click on time!**",
                                description=f"**Timed Out!**",
                                colour=d.Colour.red())
+            lost_member = d.Embed(title=f"**{member.display_name}, You Lost!**",
+                           description=f"**You have Lost! {ctx.author.display_name} chose {player} and You chose {comp}.**",
+                           colour=d.Colour.red())
+            win_member = d.Embed(title=f"**{member.display_name}, You Won!**",
+                          description=f"**You have Won! {ctx.author.display_name} chose {player} and You chose {comp}.**",
+                          colour=d.Colour.green())
+            tie_member = d.Embed(title=f"**{member.display_name}, You Are In a Tie With {ctx.author.display_name}!**",
+                          description=f"**Tie! You and {member.display_name} chose {comp}**", colour=d.Colour.blue())
+            too_late = d.Embed(title=f"**{ctx.author.display_name}, You didn't click on time!**",
+                               description=f"**Timed Out!**",
+                               colour=d.Colour.red())
+
+
             if player == comp:
                 await m.edit(embed=tie, components=[])
-                await m_2.edit(embed=tie, components=[])
+                await m_2.edit(embed=tie_member, components=[])
             if player == 'Rock' and comp == 'Paper':
                 await m.edit(embed=lost, components=[])
-                await m_2.edit(embed=win, components=[])
+                await m_2.edit(embed=win_member, components=[])
             if player == 'Rock' and comp == 'Scissors':
                 await m.edit(embed=win, components=[])
-                await m_2.edit(embed=lost, components=[])
+                await m_2.edit(embed=lost_member, components=[])
             if player == 'Paper' and comp == 'Scissors':
                 await m.edit(embed=lost, components=[])
-                await m_2.edit(embed=win, components=[])
+                await m_2.edit(embed=win_member, components=[])
             if player == 'Paper' and comp == 'Rock':
                 await m.edit(embed=win, components=[])
-                await m_2.edit(embed=lost, components=[])
+                await m_2.edit(embed=lost_member, components=[])
             if player == 'Scissors' and comp == 'Rock':
                 await m.edit(embed=lost, components=[])
-                await m_2.edit(embed=win, components=[])
+                await m_2.edit(embed=win_member, components=[])
             if player == 'Scissors' and comp == 'Paper':
                 await m.edit(embed=win, components=[])
-                await m_2.edit(embed=lost, components=[])
+                await m_2.edit(embed=lost_member, components=[])
         except:
             pass
 
