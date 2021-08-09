@@ -74,7 +74,7 @@ async def rps(ctx, member: d.Member = None):
                                 components=[[Button(style=4, label='✅'), Button(style=3, label='❌')]])
         m_3 = await ctx.send(f'{ctx.author.mention} Your Request Was Sent to {member.display_name}')
         def check(res):
-            return member == res.user and res.message == m_2
+            return res.message == m_2
         choose = await client.wait_for('button_click',check=check, timeout=40)
         choice = choose.component.label
         if choice == '✅':
@@ -97,8 +97,7 @@ async def rps(ctx, member: d.Member = None):
         m = await ctx.author.send(embed=yet, components=[
             [Button(style=1, label='Rock'), Button(style=3, label='Paper'), Button(style=4, label='Scissors')]])
 
-        def check(res):
-            return res.channel(type) == d.DMChannel
+
 
         try:
             button_presssed = d.Embed(
@@ -111,7 +110,7 @@ async def rps(ctx, member: d.Member = None):
             )
 
             def check(res):
-                return member == res.user and res.message == m
+                return res.message == m
             res = await client.wait_for("button_click",check=check, timeout=20)
             await m.edit(embed=button_presssed, components=[])
             player = res.component.label
@@ -120,7 +119,7 @@ async def rps(ctx, member: d.Member = None):
                 [Button(style=1, label='Rock'), Button(style=3, label='Paper'), Button(style=4, label='Scissors')]])
 
             def check(rep):
-                return member == res.user and res.message == m_2
+                return res.message == m_2
 
             res_2 = await client.wait_for("button_click",check=check, timeout=20)
             comp = res_2.component.label
