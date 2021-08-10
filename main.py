@@ -1,4 +1,4 @@
-import asyncio
+
 
 import components as components
 import discord as d
@@ -7,7 +7,7 @@ import json
 import os
 import datetime
 from discord_components import *
-
+import asyncio
 import random
 from discord.ext.commands import has_permissions, CheckFailure
 from discord.utils import get
@@ -27,14 +27,17 @@ async def on_ready():
 
 @client.command()
 async def rps(ctx, member: d.Member = None):
+    if member == ctx.author:
+        await ctx.send(f"**You can't play with yourself {ctx.author.mention}!**")
+        return
     if member is None or member.display_name == 'aLL iN':
         comp = random.choice(ch1)
         yet = d.Embed(title=f"{ctx.author.display_name}'s Rock Paper Scissors Game!",
                       description=f"**You haven't clicked on any button yet!**", colour=d.Colour.blue())
         lost = d.Embed(title=f"**{ctx.author.display_name}, You Lost!**",
-                       description=f"**You have Lost  coins! {client.user} chose {comp}.**", colour=d.Colour.red())
+                       description=f"**You have Lost! {client.user} chose {comp}.**", colour=d.Colour.red())
         win = d.Embed(title=f"**{ctx.author.display_name}, You Won!**",
-                      description=f"**You have Won  coins! {client.user} chose {comp}.**", colour=d.Colour.green())
+                      description=f"**You have Won! {client.user} chose {comp}.**", colour=d.Colour.green())
         tie = d.Embed(title=f"**{ctx.author.display_name}, You Are In a Tie With The bot!**",
                       description=f"**Tie! You and {client.user} chose {comp}**", colour=d.Colour.blue())
         too_late = d.Embed(title=f"**{ctx.author.display_name}, You didn't click on time!**",
@@ -83,15 +86,16 @@ async def rps(ctx, member: d.Member = None):
         too_late_pub = d.Embed(title=f"**{ctx.author.display_name} didn't click on time!**",
                                colour=d.Colour.red(), description='Timed Out!')
         too_late_pub_member = d.Embed(title=f"**{member.display_name} didn't click on time!**",
-                               colour=d.Colour.red())
+                                      colour=d.Colour.red())
         member_not_reply = d.Embed(title=f"**{member.display_name} didn't make a choice in time!**",
-                               colour=d.Colour.red())
+                                   colour=d.Colour.red())
         m_2 = await member.send(embed=confirm_embed,
                                 components=[[Button(style=4, label='✅'), Button(style=3, label='❌')]])
         m_3 = await ctx.send(f'{ctx.author.mention} Your Request Was Sent to {member.display_name}')
 
         def check(res):
             return res.message == m_2
+
         try:
             choose = await client.wait_for('button_click', check=check, timeout=60)
         except asyncio.TimeoutError:
@@ -132,8 +136,10 @@ async def rps(ctx, member: d.Member = None):
             timed_out = d.Embed(
                 title='**Match Expired**', description='It took You Too long to answer.'
             )
+
             def check(res):
                 return res.message == m
+
             try:
                 res = await client.wait_for("button_click", check=check, timeout=30)
             except asyncio.TimeoutError:
@@ -149,6 +155,7 @@ async def rps(ctx, member: d.Member = None):
 
             def check(res):
                 return res.message == m_2
+
             try:
                 res_2 = await client.wait_for("button_click", check=check, timeout=30)
             except asyncio.TimeoutError:
@@ -184,7 +191,6 @@ async def rps(ctx, member: d.Member = None):
             tie_pub = d.Embed(title=f"**{ctx.author.display_name} And {member.display_name} Are In a Tie!**",
                               description=f"**Tie! {ctx.author.display_name} and {member.display_name} chose {comp}**",
                               colour=d.Colour.blue())
-
 
             if player == comp:
                 await m.edit(embed=tie, components=[])
@@ -236,4 +242,70 @@ async def rps(ctx, member: d.Member = None):
             pass
 
 
+class tic_tac_toe:
+    def __init__(self):
+        self.buttons = [Button(style=1, label=' '), Button(style=1, label='  '), Button(style=1, label='   '),
+                        Button(style=1, label='    ')
+            , Button(style=1, label='     '), Button(style=1, label='      '), Button(style=1, label='       '),
+                        Button(style=1, label='        '), Button(style=1, label='         ')]
+
+    def create_board(self):
+        a = 0
+        board = []
+        for button in self.buttons:
+            board.append(button)
+            a += 1
+            if a % 3 == 0:
+                board.append('\n')
+        return board
+
+    def check_win(self):
+        pass
+
+    def game(self):
+        @client.command()
+        async def ttt(ctx, member):
+            m = await ctx.send('Tic Tac Toe', components=[[self.buttons[0], self.buttons[1], self.buttons[2]],
+                                                          [self.buttons[3], self.buttons[4], self.buttons[5]],
+                                                          [self.buttons[6], self.buttons[7], self.buttons[8]]])
+            a = 0
+            while a <= 9:
+                def check(res):
+                    return res.user == ctx.author and res.message == m
+
+                res = await client.wait_for("button_click", check=check, timeout=180)
+                turn = res.component.label
+                while res.component.label == 'O' or res.component.label == 'X':
+                    res = await client.wait_for("button_click", check=check, timeout=180)
+                print(res.component.label)
+                check_rep = 0
+                for button in self.buttons:
+                    if res.component.label == button.label:
+                        self.buttons[check_rep] = Button(style=1, label='X')
+                        await m.edit('Tic Tac Toe', components=[[self.buttons[0], self.buttons[1], self.buttons[2]],
+                                                                [self.buttons[3], self.buttons[4], self.buttons[5]],
+                                                                [self.buttons[6], self.buttons[7], self.buttons[8]]])
+
+                    check_rep += 1
+
+                def check(rep):
+                    return rep.user == member and rep.message == m
+
+                res = await client.wait_for("button_click", timeout=180)
+                turn = res.component.label
+                while res.component.label == 'O' or res.component.label == 'X':
+                    res = await client.wait_for("button_click", check=check, timeout=180)
+                print(res.component.label)
+                check_rep = 0
+                for button in self.buttons:
+                    if res.component.label == button.label:
+                        self.buttons[check_rep] = Button(style=1, label='O')
+                        await m.edit('Tic Tac Toe', components=[[self.buttons[0], self.buttons[1], self.buttons[2]],
+                                                                [self.buttons[3], self.buttons[4], self.buttons[5]],
+                                                                [self.buttons[6], self.buttons[7], self.buttons[8]]])
+                    check_rep += 1
+
+
+tic = tic_tac_toe()
+tic.game()
 client.run(TOKEN)
