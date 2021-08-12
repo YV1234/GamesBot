@@ -10,7 +10,6 @@ import random
 from discord.ext.commands import has_permissions, CheckFailure
 from discord.utils import get
 
-# os.chdir(r"C:/Users/yoavv/PycharmProjects/coins_bot_discord")
 client = commands.Bot(command_prefix='!', intents=d.Intents.all())
 
 ch1 = ["Rock", "Paper", "Scissors"]
@@ -24,7 +23,13 @@ async def on_ready():
 
 
 @client.command()
-async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
+async def rps(ctx, member: d.Member=None, member_2: d.Member=None):
+    if ctx.channel.type is d.ChannelType.private:
+        await ctx.channel.send('●────────────────────────────●',
+                               embed=d.Embed(title='**Error**', description=f"**{ctx.author.mention} You Can Use "
+                                                                            f"Commands Only In a Server.**",
+                                             colour=d.Colour.red()))
+        return
     if member == member_2 and member != None:
         await ctx.send("**Please Enter 2 different members.**")
         return
@@ -78,32 +83,53 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
 
     elif member is not None and member_2 is None:
         confirm_embed = d.Embed(
-            title=f'**{ctx.author.display_name} Invited you to a Rock Paper Scissors Game**',
+            title=f'**{ctx.author.name} Invited you to a Rock Paper Scissors Game**',
             description='Accept or Reject?', colour=d.Colour.blue()
         )
         timed_out = d.Embed(
-            title='**Request Expired!**', description=f'{ctx.author.display_name} Wanted To Play A Game With You But '
+            title='**Request Expired!**', description=f'{ctx.author.name} Wanted To Play A Game With You But '
                                                       f'It Took You Too Long To Answer', colour=d.Colour.dark_blue()
         )
-        too_late_pub = d.Embed(title=f"**{ctx.author.display_name} didn't click in time!**",
-                               colour=d.Colour.red())
-        too_late_pub_member = d.Embed(title=f"**{member.display_name} didn't click in time!**",
-                                      colour=d.Colour.red())
-        member_not_reply = d.Embed(title=f"**{member.display_name} didn't reply in time!**",
-                                   colour=d.Colour.red())
-        m_2 = await member.send('●────────────────────────────────────●',embed=confirm_embed,
+
+        yet_author = d.Embed(title=f"{ctx.author.name} And {member.name}'s Rock Paper Scissors Game!",
+                             description=f"**You haven't clicked on any button yet!**", colour=d.Colour.gold())
+        yet_member = d.Embed(title=f"{member.name} And {ctx.author.name}'s Rock Paper Scissors Game!",
+                             description=f"**You haven't clicked on any button yet!**", colour=d.Colour.gold())
+
+        m_2 = await member.send('●────────────────────────────●', embed=confirm_embed,
                                 components=[[Button(style=4, label='✅'), Button(style=3, label='❌')]])
-        m_3 = await ctx.send(f'{ctx.author.mention} Your Request Was Sent to {member.display_name}')
+        await ctx.send(embed=d.Embed(title=f'{ctx.author.name} Your Request Was Sent to {member.display_name}',
+                                     colour=d.Colour.gold()))
 
         def check(res):
             return res.message == m_2
+
         try:
-            await client.wait_for('button_click', check=check, timeout=60)
+            res = await client.wait_for('button_click', check=check, timeout=60)
+            choice = res.component.label
+            if choice == '✅':
+                accept = d.Embed(
+                    title=f"You Accepted {ctx.author.name}'s Match Offer",
+                    description='**The Game Will Start Soon**', colour=d.Colour.green()
+                )
+                await m_2.edit(embed=accept, components=[])
+                await ctx.send(embed=d.Embed(title=f"**{member.name} Accepted {ctx.author.name}'s Match Offer**",
+                                             colour=d.Colour.green()))
+            else:
+                reject = d.Embed(title=f"**You Rejected {ctx.author.name} Match Offer**",
+                                 colour=d.Colour.red())
+                await m_2.edit(embed=reject, components=[])
+                await ctx.send(embed=d.Embed(title=f"**{member.name} Rejected {ctx.author.name}'s Match Offer**",
+                                             colour=d.Colour.red()))
+                return
         except asyncio.TimeoutError:
-            await m_2.edit(embed=timed_out, components =[])
-
-
-
+            await m_2.edit(embed=timed_out, components=[])
+            return
+        await m_2.delete()
+        m_2 = await member.send('●────────────────────────────●', embed=yet_member, components=[
+            [Button(style=1, label='Rock'), Button(style=3, label='Paper'), Button(style=4, label='Scissors')]])
+        await ctx.author.send('●────────────────────────────●', embed=yet_author, components=[
+            [Button(style=1, label='Rock'), Button(style=3, label='Paper'), Button(style=4, label='Scissors')]])
 
     if member_2 is not None:
         confirm_embed = d.Embed(
@@ -125,9 +151,9 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
                                       colour=d.Colour.red())
         member_not_reply = d.Embed(title=f"**{member.display_name} or {member_2.display_name} didn't reply in time!**",
                                    colour=d.Colour.red())
-        m_2 = await member.send('●────────────────────────────────────●',embed=confirm_embed_2,
+        m_2 = await member.send('●────────────────────────────●', embed=confirm_embed_2,
                                 components=[[Button(style=4, label='✅'), Button(style=3, label='❌')]])
-        m_4 = await member_2.send('●────────────────────────────────────●', embed=confirm_embed,
+        m_4 = await member_2.send('●────────────────────────────●', embed=confirm_embed,
                                   components=[[Button(style=4, label='✅'), Button(style=ButtonStyle.blue, label='❌')]])
         m_3 = await ctx.send(
             f'{ctx.author.mention} Your Request Was Sent to {member.display_name} and {member_2.display_name}')
@@ -215,9 +241,9 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
         b = 0
         await m_2.delete()
         await m_4.delete()
-        m_2 = await member.send('●────────────────────────────────────●',embed=yet, components=[
+        m_2 = await member.send('●────────────────────────────●', embed=yet, components=[
             [Button(style=1, label='Rock'), Button(style=3, label='Paper'), Button(style=4, label='Scissors')]])
-        m_4 = await member_2.send('●────────────────────────────────────●',embed=yet, components=[
+        m_4 = await member_2.send('●────────────────────────────●', embed=yet, components=[
             [Button(style=1, label='Rock'), Button(style=3, label='Paper'), Button(style=4, label='Scissors')]])
         comp = ''
         player = ''
@@ -258,9 +284,9 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
             except asyncio.TimeoutError:
                 if comp == '' and player == '':
                     timed_out = d.Embed(
-                    title='**Match Expired**', description='It took Both Of You Too long to answer.',
-                    colour=d.Colour.dark_blue()
-                )
+                        title='**Match Expired**', description='It took Both Of You Too long to answer.',
+                        colour=d.Colour.dark_blue()
+                    )
                     too_late_pub = d.Embed(title=f"**{member_2.name} and {member.name} didn't click in time!**",
                                            colour=d.Colour.red())
                     await m_2.edit(embed=timed_out, components=[])
@@ -371,6 +397,21 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
                               colour=d.Colour.green())
             await ctx.send(embed=win_pub)
             return
-
+@rps.error
+async def example_error(ctx, error: commands.CommandError):
+    try_again = d.Embed(title='**Try Again**',
+                        description=f'**{ctx.author.mention} There Are Three Ways To Use This Command**\n●────────────────────────────●\n',
+                        colour=d.Colour.red())
+    try_again.add_field(name='1. `!rps`', value='**This Command Is Being Used For A Game With The Bot.**',
+                        inline=False)
+    try_again.add_field(name='2. `!rps <member>`',
+                        value='**This Command Is Being Used To Invite Another Member To A Game.**', inline=False)
+    try_again.add_field(name='3. `!rps <member> [member_2]`',
+                        value='**This Command Is Being Used To Host A Game Between Two '
+                                'Members.\n**', inline=False)
+    if ctx.channel.type is d.ChannelType.private:
+        await ctx.send('●────────────────────────────●', embed=try_again)
+    else:
+        await ctx.send(embed=try_again)
 
 client.run(TOKEN)
