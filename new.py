@@ -22,7 +22,7 @@ async def on_ready():
     print(f'I am online as {client.user}')
 
 
-@client.command()
+@client.command(aliases=['Rps', 'RPS', "רפד"])
 async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
     if ctx.channel.type is d.ChannelType.private:
         await ctx.channel.send('●────────────────────────────●',
@@ -39,16 +39,31 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
     if member is None or member.name == '𝙍𝙥𝙎':
         comp = random.choice(ch1)
         yet = d.Embed(title=f"{ctx.author.display_name}'s Rock Paper Scissors Game!",
-                      description=f"**You haven't clicked on any button yet!**", colour=d.Colour.blue())
+                      description=f"**You haven't clicked on any button yet!**", colour=d.Colour.blue(),
+                      timestamp=datetime.datetime.utcnow())
         lost = d.Embed(title=f"**{ctx.author.display_name}, You Lost!**",
-                       description=f"**You have Lost! {client.user} chose {comp}.**", colour=d.Colour.red())
+                       description=f"**You have Lost! {client.user.name} chose {comp}.**", colour=d.Colour.red(),
+                       timestamp=datetime.datetime.utcnow())
         win = d.Embed(title=f"**{ctx.author.display_name}, You Won!**",
-                      description=f"**You have Won! {client.user} chose {comp}.**", colour=d.Colour.green())
+                      description=f"**You have Won! {client.user.name} chose {comp}.**", colour=d.Colour.green(),
+                      timestamp=datetime.datetime.utcnow())
         tie = d.Embed(title=f"**{ctx.author.display_name}, You Are In a Tie With The bot!**",
-                      description=f"**Tie! You and {client.user} chose {comp}**", colour=d.Colour.blue())
+                      description=f"**Tie! You and {client.user.name} chose {comp}**", colour=d.Colour.blue(),
+                      timestamp=datetime.datetime.utcnow())
         too_late = d.Embed(title=f"**{ctx.author.display_name}, You didn't click on time!**",
                            description=f"**Timed Out!**",
-                           colour=d.Colour.red())
+                           colour=d.Colour.red(),
+                           timestamp=datetime.datetime.utcnow())
+        yet.set_thumbnail(url=client.user.avatar_url)
+        lost.set_thumbnail(url=client.user.avatar_url)
+        win.set_thumbnail(url=client.user.avatar_url)
+        tie.set_thumbnail(url=client.user.avatar_url)
+        too_late.set_thumbnail(url=client.user.avatar_url)
+        yet.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        lost.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        win.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        tie.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        too_late.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
         m = await ctx.send(embed=yet, components=[
             [Button(style=1, label='Rock'), Button(style=3, label='Paper'), Button(style=4, label='Scissors')]])
 
@@ -88,17 +103,25 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
         )
         timed_out = d.Embed(
             title='**Request Expired!**', description=f'**{ctx.author.mention} Invited You To Play A Game But '
-                                                      f'It Took You Too Long To Reply.**', colour=d.Colour.red()
+                                                      f'It Took You Too Long To Reply.**', colour=d.Colour.red(),
+                      timestamp=datetime.datetime.utcnow()
         )
         timed_out_pub = d.Embed(
             title=f"**{member.name} Didn't Reply In Time.**", colour=d.Colour.red()
         )
 
         yet_author = d.Embed(title=f"{ctx.author.name} And {member.name}'s Rock Paper Scissors Game!",
-                             description=f"**You haven't clicked on any button yet!**", colour=d.Colour.gold())
+                             description=f"**You haven't clicked on any button yet!**", colour=d.Colour.gold(),
+                      timestamp=datetime.datetime.utcnow())
         yet_member = d.Embed(title=f"{member.name} And {ctx.author.name}'s Rock Paper Scissors Game!",
-                             description=f"**You haven't clicked on any button yet!**", colour=d.Colour.gold())
-
+                             description=f"**You haven't clicked on any button yet!**", colour=d.Colour.gold(),
+                      timestamp=datetime.datetime.utcnow())
+        yet_author.set_thumbnail(url=client.user.avatar_url)
+        yet_member.set_thumbnail(url=client.user.avatar_url)
+        timed_out.set_thumbnail(url=client.user.avatar_url)
+        timed_out.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        yet_member.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        yet_author.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
         m_2 = await member.send('●────────────────────────────●', embed=confirm_embed,
                                 components=[[Button(style=4, label='✅'), Button(style=3, label='❌')]])
         await ctx.send(embed=d.Embed(title=f'{ctx.author.name} Your Request Was Sent to {member.display_name}',
@@ -181,34 +204,67 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
                     return
             if choice.user == ctx.author:
                 author_choice = choice.component.label
+                author_pressed.set_thumbnail(url=client.user.avatar_url)
+                author_pressed.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
                 await m_3.edit(embed=author_pressed, components=[])
                 a += 1
             else:
                 member_choice = choice.component.label
+                member_pressed.set_thumbnail(url=client.user.avatar_url)
+                member_pressed.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
                 await m_2.edit(embed=member_pressed, components=[])
                 a += 1
         tie_pub = d.Embed(title=f'**{ctx.author.name} and {member.name} Are In a Tie!**',
-                          description=f'**They Both Chose {member_choice}.**', colour=d.Colour.gold())
+                          description=f'**They Both Chose {member_choice}.**', colour=d.Colour.gold(),
+                      timestamp=datetime.datetime.utcnow())
         win_author_pub = d.Embed(title=f"**{ctx.author.name} Won!**",
                                  description=f"**{ctx.author.name} Chose {author_choice} and {member.name} Chose {member_choice}.**",
-                                 colour=d.Colour.green())
+                                 colour=d.Colour.green(),
+                      timestamp=datetime.datetime.utcnow())
         win_member_pub = d.Embed(title=f"**{member.name} Won!**",
                                  description=f"**{member.name} Chose {member_choice} And {ctx.author.name} Chose {author_choice}.**",
-                                 colour=d.Colour.green())
+                                 colour=d.Colour.green(),
+                      timestamp=datetime.datetime.utcnow())
         win_author = d.Embed(title='**You Won!**', description=f'**{member.name} Chose {member_choice}**',
-                             colour=d.Colour.green())
+                             colour=d.Colour.green(),
+                      timestamp=datetime.datetime.utcnow())
         win_member = d.Embed(title='**You Won!**', description=f'**{ctx.author.name} Chose {author_choice}**',
-                             colour=d.Colour.green())
+                             colour=d.Colour.green(),
+                      timestamp=datetime.datetime.utcnow())
         lost_author = d.Embed(title='**You Lost.**', description=f'**{member.name} Chose {member_choice}**',
-                              colour=d.Colour.red())
+                              colour=d.Colour.red(),
+                      timestamp=datetime.datetime.utcnow())
         lost_member = d.Embed(title='**You Lost.**', description=f'**{ctx.author.name} Chose {author_choice}**',
-                              colour=d.Colour.red())
+                              colour=d.Colour.red(),
+                      timestamp=datetime.datetime.utcnow())
 
         tie_member = d.Embed(title=f"**You And {ctx.author.name} Are In A Tie!**",
                              description=f'**You And {ctx.author.name} Chose {member_choice}.**',
-                             colour=d.Colour.gold())
+                             colour=d.Colour.gold(),
+                      timestamp=datetime.datetime.utcnow())
         tie_author = d.Embed(title=f"**You And {member.name} Are In A Tie!**",
-                             description=f'**You And {member.name} Chose {member_choice}.**', colour=d.Colour.gold())
+                             description=f'**You And {member.name} Chose {member_choice}.**', colour=d.Colour.gold(),
+                      timestamp=datetime.datetime.utcnow())
+
+        tie_author.set_thumbnail(url=client.user.avatar_url)
+        tie_member.set_thumbnail(url=client.user.avatar_url)
+        tie_pub.set_thumbnail(url=client.user.avatar_url)
+        win_member.set_thumbnail(url=client.user.avatar_url)
+        win_author.set_thumbnail(url=client.user.avatar_url)
+        win_member_pub.set_thumbnail(url=client.user.avatar_url)
+        win_author_pub.set_thumbnail(url=client.user.avatar_url)
+        lost_member.set_thumbnail(url=client.user.avatar_url)
+        lost_author.set_thumbnail(url=client.user.avatar_url)
+        win_member.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        win_author.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        win_author_pub.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        win_member_pub.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        tie_pub.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        tie_member.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        tie_author.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        lost_member.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+        lost_author.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+
 
         if member_choice == author_choice:
             await ctx.send(embed=tie_pub)
