@@ -9,17 +9,61 @@ import asyncio
 import random
 from discord.ext.commands import has_permissions, CheckFailure
 from discord.utils import get
+import asyncpg
+
 
 client = commands.Bot(command_prefix='!', intents=d.Intents.all())
 
 ch1 = ["Rock", "Paper", "Scissors"]
 TOKEN = 'ODcxODY3MDA2Njc1MjAyMDUw.YQhjbA.QtzBTq5qlMIc_kTmY2ov94Fvpzo'
 
+default_prefix = "!"
+
+async def get_prefix(client, message):
+    if not message.guild:
+        return commands.when_mentioned_or(default_prefix)(client, message)
+    prefix = await client.db.fetch("SELECT prefix FROM guilds WHERE guild_id = $1", message.guild.id)
+    if len(prefix) == 0:
+        await client.db.execute('INSERT INTO guilds("guild_id", prefix) VALUES ($1, $2)', message.guild.id, default_prefix)
+        prefix = default_prefix
+    else:
+        prefix = prefix[0].get("prefix")
+    return commands.when_mentioned_or(prefix)(client, message)
+client = commands.Bot(command_prefix=get_prefix)
+
+
+async def create_db_pool():
+    client.db = await asyncpg.create_pool(database="prefixes", user="postgres", password="yv123#$#")
+    print("Connected")
+
+
 
 @client.event
 async def on_ready():
     DiscordComponents(client)
     print(f'I am online as {client.user}')
+
+@client.command(alaises=["setprefix", "prefixset"])
+async def set(ctx, new_prefix=None):
+    if ctx.author.guild_permissions.administrator is False:
+        await ctx.send("noob")
+        return
+    if new_prefix is None:
+        error = d.Embed(title=f"**`Error ❌`**", description="**Please provide a `new_prefix`\n\nType In Chat:\n\n`[old_prefix]set ["
+                                                                     "new_prefix]`**", colour=d.Colour.red(),
+                                     timestamp=datetime.datetime.utcnow())
+        error.set_thumbnail(url=ctx.author.avatar_url)
+        error.set_footer(icon_url=client.user.avatar_url, text=client.user.name)
+        await ctx.send(embed=error)
+        return
+        return
+    await client.db.execute('UPDATE guilds SET prefix = $1 WHERE "guild_id" = $2', new_prefix, ctx.guild.id)
+    success = d.Embed(title=f"`{client.user.name}'s Prefix Was Updated`", description=f"The prefix was successfully updated ✅\n\n"
+                                                                                      f"The new prefix is: `{new_prefix}`",
+                      timestamp=datetime.datetime.utcnow(), colour=d.Colour.green())
+    success.set_thumbnail(url=ctx.author.avatar_url)
+    success.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
+    await ctx.send(embed=success)
 
 
 @client.command(aliases=['Rps', 'RPS', "רפד"])
@@ -104,7 +148,7 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
         timed_out = d.Embed(
             title='**Request Expired!**', description=f'**{ctx.author.mention} Invited You To Play A Game But '
                                                       f'It Took You Too Long To Reply.**', colour=d.Colour.red(),
-                      timestamp=datetime.datetime.utcnow()
+            timestamp=datetime.datetime.utcnow()
         )
         timed_out_pub = d.Embed(
             title=f"**{member.name} Didn't Reply In Time.**", colour=d.Colour.red()
@@ -112,10 +156,10 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
 
         yet_author = d.Embed(title=f"{ctx.author.name} And {member.name}'s Rock Paper Scissors Game!",
                              description=f"**You haven't clicked on any button yet!**", colour=d.Colour.gold(),
-                      timestamp=datetime.datetime.utcnow())
+                             timestamp=datetime.datetime.utcnow())
         yet_member = d.Embed(title=f"{member.name} And {ctx.author.name}'s Rock Paper Scissors Game!",
                              description=f"**You haven't clicked on any button yet!**", colour=d.Colour.gold(),
-                      timestamp=datetime.datetime.utcnow())
+                             timestamp=datetime.datetime.utcnow())
         yet_author.set_thumbnail(url=client.user.avatar_url)
         yet_member.set_thumbnail(url=client.user.avatar_url)
         timed_out.set_thumbnail(url=client.user.avatar_url)
@@ -216,35 +260,35 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
                 a += 1
         tie_pub = d.Embed(title=f'**{ctx.author.name} and {member.name} Are In a Tie!**',
                           description=f'**They Both Chose {member_choice}.**', colour=d.Colour.gold(),
-                      timestamp=datetime.datetime.utcnow())
+                          timestamp=datetime.datetime.utcnow())
         win_author_pub = d.Embed(title=f"**{ctx.author.name} Won!**",
                                  description=f"**{ctx.author.name} Chose {author_choice} and {member.name} Chose {member_choice}.**",
                                  colour=d.Colour.green(),
-                      timestamp=datetime.datetime.utcnow())
+                                 timestamp=datetime.datetime.utcnow())
         win_member_pub = d.Embed(title=f"**{member.name} Won!**",
                                  description=f"**{member.name} Chose {member_choice} And {ctx.author.name} Chose {author_choice}.**",
                                  colour=d.Colour.green(),
-                      timestamp=datetime.datetime.utcnow())
+                                 timestamp=datetime.datetime.utcnow())
         win_author = d.Embed(title='**You Won!**', description=f'**{member.name} Chose {member_choice}**',
                              colour=d.Colour.green(),
-                      timestamp=datetime.datetime.utcnow())
+                             timestamp=datetime.datetime.utcnow())
         win_member = d.Embed(title='**You Won!**', description=f'**{ctx.author.name} Chose {author_choice}**',
                              colour=d.Colour.green(),
-                      timestamp=datetime.datetime.utcnow())
+                             timestamp=datetime.datetime.utcnow())
         lost_author = d.Embed(title='**You Lost.**', description=f'**{member.name} Chose {member_choice}**',
                               colour=d.Colour.red(),
-                      timestamp=datetime.datetime.utcnow())
+                              timestamp=datetime.datetime.utcnow())
         lost_member = d.Embed(title='**You Lost.**', description=f'**{ctx.author.name} Chose {author_choice}**',
                               colour=d.Colour.red(),
-                      timestamp=datetime.datetime.utcnow())
+                              timestamp=datetime.datetime.utcnow())
 
         tie_member = d.Embed(title=f"**You And {ctx.author.name} Are In A Tie!**",
                              description=f'**You And {ctx.author.name} Chose {member_choice}.**',
                              colour=d.Colour.gold(),
-                      timestamp=datetime.datetime.utcnow())
+                             timestamp=datetime.datetime.utcnow())
         tie_author = d.Embed(title=f"**You And {member.name} Are In A Tie!**",
                              description=f'**You And {member.name} Chose {member_choice}.**', colour=d.Colour.gold(),
-                      timestamp=datetime.datetime.utcnow())
+                             timestamp=datetime.datetime.utcnow())
 
         tie_author.set_thumbnail(url=client.user.avatar_url)
         tie_member.set_thumbnail(url=client.user.avatar_url)
@@ -265,19 +309,18 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
         lost_member.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
         lost_author.set_footer(text=client.user.name, icon_url=client.user.avatar_url)
 
-
         if member_choice == author_choice:
             await ctx.send(embed=tie_pub)
             await m_2.edit(embed=tie_member, components=[])
             await m_3.edit(embed=tie_author, components=[])
         if member_choice == 'Rock' and author_choice == 'Paper':
-            await ctx.send(embed=win_member_pub)
-            await m_2.edit(embed=win_member, components=[])
-            await m_3.edit(embed=lost_author, components=[])
-        if member_choice == 'Rock' and author_choice == 'Scissors':
             await ctx.send(embed=win_author_pub)
             await m_2.edit(embed=lost_member, components=[])
             await m_3.edit(embed=win_author, components=[])
+        if member_choice == 'Rock' and author_choice == 'Scissors':
+            await ctx.send(embed=win_member_pub)
+            await m_2.edit(embed=win_member, components=[])
+            await m_3.edit(embed=lost_author, components=[])
         if member_choice == 'Paper' and author_choice == 'Rock':
             await ctx.send(embed=win_member_pub)
             await m_2.edit(embed=win_member, components=[])
@@ -304,263 +347,20 @@ async def rps(ctx, member: d.Member = None, member_2: d.Member = None):
             title=f'**{ctx.author.display_name} Invited you to a Rock Paper Scissors Game with {member_2.display_name}**',
             description='Accept or Reject?', colour=d.Colour.blue()
         )
-        timed_out = d.Embed(
-            title='**Request Expired!**',
-            description=f'{ctx.author.display_name} Wanted You To play a Game With {member_2.display_name}'
-                        f' But It Took You Too Long To Answer', colour=d.Colour.dark_blue()
-        )
-        too_late_pub = d.Embed(title=f"**{member_2.name} or {member.name} didn't click on time!**",
-                               colour=d.Colour.red())
-        too_late_pub_member = d.Embed(title=f"**{member.display_name} didn't click on time!**",
-                                      colour=d.Colour.red())
-        member_not_reply = d.Embed(title=f"**{member.display_name} or {member_2.display_name} didn't reply in time!**",
-                                   colour=d.Colour.red())
-        m_2 = await member.send('●────────────────────────────●', embed=confirm_embed_2,
-                                components=[[Button(style=4, label='✅'), Button(style=3, label='❌')]])
-        m_4 = await member_2.send('●────────────────────────────●', embed=confirm_embed,
-                                  components=[[Button(style=4, label='✅'), Button(style=ButtonStyle.blue, label='❌')]])
-        m_3 = await ctx.send(
-            f'{ctx.author.mention} Your Request Was Sent to {member.display_name} and {member_2.display_name}')
+        m = await member.send(embed=confirm_embed_2,
+                              components=[[Button(style=4, label='✅'), Button(style=3, label='❌')]])
+        m_2 = await member_2.send(embed=confirm_embed,
+                                  components=[[Button(style=4, label='✅'), Button(style=3, label='❌')]])
+
         a = 0
-        member_answerd = False
-        member_2_answerd = False
         while a != 2:
-            def check(res):
-                return res.message == m_2 or res.message == m_4
+            def check(rep):
+                return rep.message == m or rep.message == m_2
 
             try:
-                choose = await client.wait_for('button_click', check=check, timeout=60)
+                await client.wait_for("button_click", timeout=60, check=check)
             except asyncio.TimeoutError:
-
-                timed_out = d.Embed(
-                    title='**Request Expired!**',
-                    description=f'{ctx.author.display_name} Wanted You Play A Game With {member.display_name} But '
-                                f"One of You Didn't Answer In Time", colour=d.Colour.dark_blue()
-                )
-                await m_4.edit(embed=timed_out, components=[])
-                timed_out = d.Embed(
-                    title='**Request Expired!**',
-                    description=f'{ctx.author.display_name} Wanted You Play A Game With {member_2.display_name} But '
-                                f"One of You Didn't Answer In Time", colour=d.Colour.dark_blue()
-                )
-                await m_2.edit(embed=timed_out, components=[])
-                await ctx.send(embed=member_not_reply)
-                return
-
-            choice = choose.component.label
-            if choice == '✅':
-
-                accept = d.Embed(
-                    title='Accepted', description=f'Your game with {member.display_name} will start soon',
-                    colour=d.Colour.green()
-                )
-                if choose.user == member:
-                    accept = d.Embed(
-                        title='Accepted', description=f'Your game with {member_2.display_name} will start soon',
-                        colour=d.Colour.green()
-                    )
-                    await m_2.edit(embed=accept, components=[])
-                    await ctx.send(content=f"**{member.display_name} Accepted {ctx.author.display_name}'s Request**")
-                    member_answerd = True
-                else:
-                    accept = d.Embed(
-                        title='Accepted', description=f'Your game with {member.display_name} will start soon',
-                        colour=d.Colour.green()
-                    )
-                    await m_4.edit(embed=accept, components=[])
-                    await ctx.send(f"**{member_2.display_name} Accepted {ctx.author.display_name}'s Request**")
-                    member_2_answerd = True
-            else:
-                if choose.user == member:
-                    await ctx.send(f"**{member.display_name} Rejected {ctx.author.display_name}'s Request**")
-                    reject = d.Embed(
-                        title='Rejected', description=f"{ctx.author.display_name}'s Request was rejected",
-                        colour=d.Colour.red()
-                    )
-                    await m_2.edit(embed=reject, components=[])
-                    reject = d.Embed(
-                        title='Rejected',
-                        description=f"{member.display_name} Rejected {ctx.author.display_name}'s Request",
-                        colour=d.Colour.red()
-                    )
-                    await m_4.edit(embed=reject, components=[])
-                    return
-                else:
-                    await ctx.send(f"**{member_2.display_name} Rejected {ctx.author.display_name}'s Request**")
-                    reject = d.Embed(
-                        title='Rejected', description=f"{ctx.author.display_name}'s Request was rejected",
-                        colour=d.Colour.red()
-                    )
-                    await m_4.edit(embed=reject, components=[])
-                    reject = d.Embed(
-                        title='Rejected',
-                        description=f"{member_2.display_name} Rejected {ctx.author.display_name}'s Request",
-                        colour=d.Colour.red()
-                    )
-                    await m_2.edit(embed=reject, components=[])
-                    return
-            a += 1
-        yet = d.Embed(title=f"{member_2.display_name} and {member.display_name}'s Rock Paper Scissors Game!",
-                      description=f"**You haven't clicked on any button yet!**", colour=d.Colour.blue())
-        b = 0
-        await m_2.delete()
-        await m_4.delete()
-        m_2 = await member.send('●────────────────────────────●', embed=yet, components=[
-            [Button(style=1, label='Rock'), Button(style=3, label='Paper'), Button(style=4, label='Scissors')]])
-        m_4 = await member_2.send('●────────────────────────────●', embed=yet, components=[
-            [Button(style=1, label='Rock'), Button(style=3, label='Paper'), Button(style=4, label='Scissors')]])
-        comp = ''
-        player = ''
-        member_press = False
-        member_2_press = False
-        while member_press is False or member_2_press is False:
-            try:
-                def check(rep):
-                    return rep.message == m_2 and rep.user == member or rep.message == m_4 and rep.user == member_2
-
-                res = await client.wait_for('button_click', check=check, timeout=30)
-                button_presssed = d.Embed(
-                    title='__**Button Successfully Pressed**__',
-                    description=f'Waiting for {member.display_name} choice',
-                    colour=d.Colour.blue()
-                )
-                button_presssed_2 = d.Embed(
-                    title='__**Button Successfully Pressed**__',
-                    description=f'Waiting for {member_2.display_name} choice',
-                    colour=d.Colour.blue()
-                )
-                timed_out = d.Embed(
-                    title='**Match Expired**', description='It took One Of You Too long to answer.'
-                )
-
-                try:
-                    if res.user == member:
-                        comp = res.component.label
-                        await m_2.edit(embed=button_presssed_2, components=[])
-                        member_press = True
-                    else:
-                        player = res.component.label
-                        await m_4.edit(embed=button_presssed, components=[])
-                        member_2_press = True
-                except asyncio.TimeoutError:
-                    pass
-
-            except asyncio.TimeoutError:
-                if comp == '' and player == '':
-                    timed_out = d.Embed(
-                        title='**Match Expired**', description='It took Both Of You Too long to answer.',
-                        colour=d.Colour.dark_blue()
-                    )
-                    too_late_pub = d.Embed(title=f"**{member_2.name} and {member.name} didn't click in time!**",
-                                           colour=d.Colour.red())
-                    await m_2.edit(embed=timed_out, components=[])
-                    await m_4.edit(embed=timed_out, components=[])
-                    await ctx.send(embed=too_late_pub)
-                elif comp == '' and player != '':
-                    timed_out = d.Embed(
-                        title='**Match Expired**', description=f'It took {member.name} Too long to answer.',
-                        colour=d.Colour.dark_blue()
-                    )
-                    too_late_pub = d.Embed(title=f"**{member.name} didn't click in time!**",
-                                           colour=d.Colour.red())
-                    await m_4.edit(embed=timed_out, components=[])
-                    timed_out = d.Embed(
-                        title='**Match Expired**', description=f'It took You Too long to answer.',
-                        colour=d.Colour.dark_blue()
-                    )
-                    await m_2.edit(embed=timed_out, components=[])
-                    await ctx.send(embed=too_late_pub)
-                elif comp != '' and player == '':
-                    timed_out = d.Embed(
-                        title='**Match Expired**', description=f'It took {member_2.name} Too long to answer.',
-                        colour=d.Colour.dark_blue()
-                    )
-                    too_late_pub = d.Embed(title=f"**{member_2.name} didn't click in time!**",
-                                           colour=d.Colour.red())
-                    await m_2.edit(embed=timed_out, components=[])
-                    timed_out = d.Embed(
-                        title='**Match Expired**', description=f'It took You Too long to answer.',
-                        colour=d.Colour.dark_blue()
-                    )
-                    await m_4.edit(embed=timed_out, components=[])
-                    await ctx.send(embed=too_late_pub)
-                return
-
-        lost = d.Embed(title=f"**{member_2.display_name}, You Lost!**",
-                       description=f"**You have Lost! {member.display_name} chose {comp} and You chose {player}.**",
-                       colour=d.Colour.red())
-        win = d.Embed(title=f"**{member_2.display_name}, You Won!**",
-                      description=f"**You have Won! {member.display_name} chose {comp} and You chose {player}.**",
-                      colour=d.Colour.green())
-        tie = d.Embed(title=f"**{member_2.display_name}, You Are In a Tie With {member.display_name}!**",
-                      description=f"**Tie! You and {member.display_name} chose {comp}**", colour=d.Colour.blue())
-        too_late = d.Embed(title=f"**{member_2.display_name}, You didn't click on time!**",
-                           escription=f"**Timed Out!**",
-                           colour=d.Colour.red())
-        lost_member = d.Embed(title=f"**{member.display_name}, You Lost!**",
-                              description=f"**You have Lost! {member_2.display_name} chose {player} and You chose {comp}.**",
-                              colour=d.Colour.red())
-        win_member = d.Embed(title=f"**{member.display_name}, You Won!**",
-                             description=f"**You have Won! {member_2.display_name} chose {player} and You chose {comp}.**",
-                             colour=d.Colour.green())
-        tie_member = d.Embed(title=f"**{member.display_name}, You Are In a Tie With {member_2.display_name}!**",
-                             description=f"**Tie! You and {member_2.display_name} chose {comp}**",
-                             colour=d.Colour.blue())
-        too_late = d.Embed(title=f"**{member.display_name}, You didn't click on time!**",
-                           description=f"**Timed Out!**",
-                           colour=d.Colour.red())
-
-        tie_pub = d.Embed(title=f"**{member.display_name} And {member_2.display_name} Are In a Tie!**",
-                          description=f"**Tie! {member_2.display_name} and {member.display_name} chose {comp}**",
-                          colour=d.Colour.blue())
-
-        if player == comp:
-            await m_2.edit(embed=tie_member, components=[])
-            await m_4.edit(embed=tie, components=[])
-            await ctx.send(embed=tie_pub)
-        if player == 'Rock' and comp == 'Paper':
-            await m_2.edit(embed=win_member, components=[])
-            await m_4.edit(embed=lost, components=[])
-            win_pub = d.Embed(title=f"**{member.display_name} Won!**",
-                              description=f"**{member.display_name} Won! {member_2.display_name} chose {player} and {member.display_name} chose {comp}.**",
-                              colour=d.Colour.green())
-            await ctx.send(embed=win_pub)
-        if player == 'Rock' and comp == 'Scissors':
-            await m_4.edit(embed=win, components=[])
-            await m_2.edit(embed=lost_member, components=[])
-            win_pub = d.Embed(title=f"**{member_2.display_name} Won!**",
-                              description=f"**{member_2.display_name} Won! {member_2.display_name} chose {player} and {member.display_name} chose {comp}.**",
-                              colour=d.Colour.green())
-            await ctx.send(embed=win_pub)
-        if player == 'Paper' and comp == 'Scissors':
-            await m_4.edit(embed=lost, components=[])
-            await m_2.edit(embed=win_member, components=[])
-            win_pub = d.Embed(title=f"**{member.display_name} Won!**",
-                              description=f"**{member.display_name} Won! {member_2.display_name} chose {player} and {member.display_name} chose {comp}.**",
-                              colour=d.Colour.green())
-            await ctx.send(embed=win_pub)
-        if player == 'Paper' and comp == 'Rock':
-            await m_4.edit(embed=win, components=[])
-            await m_2.edit(embed=lost_member, components=[])
-            win_pub = d.Embed(title=f"**{member_2.display_name} Won!**",
-                              description=f"**{member_2.display_name} Won! {member_2.display_name} chose {player} and {member.display_name} chose {comp}.**",
-                              colour=d.Colour.green())
-            await ctx.send(embed=win_pub)
-        if player == 'Scissors' and comp == 'Rock':
-            await m_4.edit(embed=lost, components=[])
-            await m_2.edit(embed=win_member, components=[])
-            win_pub = d.Embed(title=f"**{member.display_name} Won!**",
-                              description=f"**{member.display_name} Won! {member_2.display_name} chose {player} and {member.display_name} chose {comp}.**",
-                              colour=d.Colour.green())
-            await ctx.send(embed=win_pub)
-        if player == 'Scissors' and comp == 'Paper':
-            await m_4.edit(embed=win, components=[])
-            await m_2.edit(embed=lost_member, components=[])
-            win_pub = d.Embed(title=f"**{member_2.display_name} Won!**",
-                              description=f"**{member_2.display_name} Won! {member_2.display_name} chose {player} and {member.display_name} chose {comp}.**",
-                              colour=d.Colour.green())
-            await ctx.send(embed=win_pub)
-            return
+                no_reply = d.Embed(title="", description="", colour=d.Colour.red())
 
 
 @rps.error
@@ -593,7 +393,7 @@ async def help(ctx):
                                '**For More Info About The Commands Click One Of The Categories.**',
                    colour=d.Colour.dark_grey())
     help.set_thumbnail(
-        url="https://cdn.discordapp.com/avatars/871867006675202050/7a5a5061547ad89cdeda451f044fdd56.webp?size=512")
+        url=client.user.avatar_url)
     help.set_footer(text="Saw a bug? Report it with !report-bug <bug_info>")
     await ctx.send(embed=help, components=[Select(placeholder="Categories", options=
     [
@@ -617,7 +417,8 @@ async def help(ctx):
     offline = d.Embed(title="**Offline Rps**", description="**In order to play an offline game against the bot, "
                                                            "you need to type:** `!rps`",
                       colour=d.Colour.dark_grey(), timestamp=datetime.datetime.utcnow())
-    offline.set_thumbnail(url="https://cdn.discordapp.com/avatars/871867006675202050/7a5a5061547ad89cdeda451f044fdd56.webp?size=512")
+    offline.set_thumbnail(
+        url=client.user.avatar_url)
 
     while True:
         try:
@@ -632,5 +433,5 @@ async def help(ctx):
         except:
             pass
 
-
+client.loop.run_until_complete(create_db_pool())
 client.run(TOKEN)
