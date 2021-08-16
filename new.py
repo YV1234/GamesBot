@@ -43,6 +43,13 @@ async def on_ready():
     DiscordComponents(client)
     print(f'I am online as {client.user}')
 
+@client.command()
+async def get_server(ctx):
+    if ctx.author.id != 726838684648865833:
+        return
+    await ctx.send(f"{client.guilds} {len(client.guilds)}")
+
+
 @client.command(alaises=["setprefix", "prefixset"])
 async def set(ctx, new_prefix=None):
     if ctx.author.guild_permissions.administrator is False:
