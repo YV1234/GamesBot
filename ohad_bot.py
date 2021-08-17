@@ -15,7 +15,7 @@ ch1 = ["Rock", "Paper", "Scissors"]
 
 
 async def create_db_pool():
-    client.db = await asyncpg.create_pool(database="coins_hillel", user="postgres", password="yv123#$#")
+    client.db = await asyncpg.create_pool(database="coins_ohad", user="postgres", password="yv123#$#")
     print("Connected")
 
 
