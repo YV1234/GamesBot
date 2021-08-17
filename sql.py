@@ -675,4 +675,4 @@ async def top(ctx, x=10):
 
 
 client.loop.run_until_complete(create_db_pool())
-client.run("ODcwMjExODIwMDA5NDM1MTc4.YQJd6Q.41-yUKMkCyx_wBzIcfrTDnG73i4")
+client.run("ODcwMjExODIwMDA5NDM1MTc4.YQJd6Q.0TZ9RARc_BZQXlI5Q75z_M7448I")
