@@ -15,7 +15,7 @@ ch1 = ["Rock", "Paper", "Scissors"]
 
 
 async def create_db_pool():
-    client.db = await asyncpg.create_pool(database="coins_ohad", user="postgres", password="yv123#$#")
+    client.db = await asyncpg.create_pool(database="coins_hillel", user="postgres", password="yv123#$#")
     print("Connected")
 
 
@@ -353,11 +353,7 @@ async def help(ctx):
                     '__**add <member> (amount)**__\n\n'
                     '`Adds an amount to the member you choose`\n\n'
                     '__**remove <member> [amount]**__\n\n'
-                    '`Removes an amount from the member you choose`\n\n'
-                    '__**shop**__\n\n'
-                    '`Shows The Shop Items Which Are Availabale`\n\n'
-                    '__**buy [item]**__\n\n'
-                    '`Buys A Specified Item From The Shop`\n\n',
+                    '`Removes an amount from the member you choose`\n\n',
         colour=d.Colour.blue()
     )
     await ctx.send(embed=help_embed)
