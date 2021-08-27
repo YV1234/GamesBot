@@ -658,8 +658,6 @@ async def top(ctx, x=10):
     x = int(x)
     top_coins = await client.db.fetch("SELECT total_coins FROM user_coins ORDER BY total_coins DESC LIMIT $1", x)
     top_users = await client.db.fetch("SELECT user_id FROM user_coins ORDER BY total_coins DESC LIMIT $1", x)
-    print(top_coins)
-    print(top_users)
     top_embed = d.Embed(title=f"Top {x} Users In {ctx.guild.name} Server", colour=d.Colour.gold())
     inx = 0
     for user_top in top_users:
@@ -675,4 +673,4 @@ async def top(ctx, x=10):
 
 
 client.loop.run_until_complete(create_db_pool())
-client.run("ODcwMjExODIwMDA5NDM1MTc4.YQJd6Q.0TZ9RARc_BZQXlI5Q75z_M7448I")
+client.run("ODc2ODMxNzE0MTI1Njg4ODcz.YRpzKw.nhw79KGc4cxXd8OYVWbtRbd6C0A")

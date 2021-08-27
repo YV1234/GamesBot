@@ -9,6 +9,9 @@ import random
 import asyncpg
 from discord_components import *
 from discord.ext.commands import has_permissions, CheckFailure
+from keep_alive import keep_alive
+
+
 
 client = commands.Bot(command_prefix='$', intents=d.Intents.all())
 ch1 = ["Rock", "Paper", "Scissors"]
@@ -658,8 +661,6 @@ async def top(ctx, x=10):
     x = int(x)
     top_coins = await client.db.fetch("SELECT total_coins FROM user_coins ORDER BY total_coins DESC LIMIT $1", x)
     top_users = await client.db.fetch("SELECT user_id FROM user_coins ORDER BY total_coins DESC LIMIT $1", x)
-    print(top_coins)
-    print(top_users)
     top_embed = d.Embed(title=f"Top {x} Users In {ctx.guild.name} Server", colour=d.Colour.gold())
     inx = 0
     for user_top in top_users:
@@ -672,7 +673,6 @@ async def top(ctx, x=10):
         if inx == x:
                 break
     await ctx.send(embed=top_embed)
-
 
 client.loop.run_until_complete(create_db_pool())
 client.run("ODcwMjExODIwMDA5NDM1MTc4.YQJd6Q.DPlwbYQ0wSozpjFEAIGjxyh5dEk")

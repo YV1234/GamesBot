@@ -1,6 +1,5 @@
 import components as components
 import discord as d
-from discord.ext import commands
 import json
 import os
 import datetime
@@ -10,8 +9,26 @@ import random
 from discord.ext.commands import has_permissions, CheckFailure
 from discord.utils import get
 import asyncpg
-
+from discord.ext import tasks, commands
 client = commands.Bot(command_prefix='!', intents=d.Intents.all())
+
+import tkinter as tk
+
+root = tk.Tk()
+
+canvas1 = tk.Canvas(root, width=300, height=300)
+canvas1.pack()
+
+
+def hello():
+    label1 = tk.Label(root, text='Hello World!', fg='green', font=('helvetica', 12, 'bold'))
+    canvas1.create_window(150, 200, window=label1)
+
+
+button1 = tk.Button(text='Click Me', command=hello, bg='brown', fg='white')
+canvas1.create_window(150, 150, window=button1)
+
+root.mainloop()
 
 ch1 = ["Rock", "Paper", "Scissors"]
 TOKEN = 'ODcxODY3MDA2Njc1MjAyMDUw.YQhjbA.QtzBTq5qlMIc_kTmY2ov94Fvpzo'
@@ -38,12 +55,18 @@ client = commands.Bot(command_prefix=get_prefix)
 async def create_db_pool():
     client.db = await asyncpg.create_pool(database="prefixes", user="postgres", password="yv123#$#")
     print("Connected")
-
+@tasks.loop(seconds=0)
+async def reset_weekly():
+    if datetime.datetime.today().strftime('%A, %H:%M') == "Sunday, 00:00":
+        print("reseted")
+    else:
+        pass
 
 @client.event
 async def on_ready():
     DiscordComponents(client)
     print(f'I am online as {client.user}')
+    reset_weekly.start()
 
 
 @client.command()
@@ -55,6 +78,12 @@ async def get_server(ctx):
 
 @client.command(alaises=["setprefix", "prefixset"])
 async def set(ctx, new_prefix=None):
+    if ctx.channel.type is d.ChannelType.private:
+        await ctx.channel.send('●────────────────────────────●',
+                               embed=d.Embed(title='**Error**', description=f"**{ctx.author.mention} You Can Use "
+                                                                            f"Commands Only In a Server.**",
+                                             colour=d.Colour.red()))
+        return
     if ctx.author.guild_permissions.administrator is False:
         await ctx.send("noob")
         return
@@ -66,7 +95,6 @@ async def set(ctx, new_prefix=None):
         error.set_thumbnail(url=ctx.author.avatar_url)
         error.set_footer(icon_url=client.user.avatar_url, text=client.user.name)
         await ctx.send(embed=error)
-        return
         return
     await client.db.execute('UPDATE guilds SET prefix = $1 WHERE "guild_id" = $2', new_prefix, ctx.guild.id)
     success = d.Embed(title=f"`{client.user.name}'s Prefix Was Updated`",
@@ -901,7 +929,7 @@ client.remove_command("help")
 @client.command()
 async def help(ctx):
     help_embed = d.Embed(title='**𝙍𝙥𝙎 | Commands**',
-                         description=f'**[Invite me](https://discord.com/api/oauth2/authorize?client_id=871867006675202050&permissions=8&scope=bot) | Donate | [Vote me]'
+                         description=f'**[Invite me](https://discord.com/api/oauth2/authorize?client_id=871867006675202050&permissions=8&scope=bot) | [Donate](https://paypal.me/rpsyv?locale.x=he_IL) | [Vote me]'
                                      f'(https://top.gg/bot/871867006675202050)**\n\n'
                                      '**For More Info About The Commands Click One Of The Categories.**',
                          colour=d.Colour.dark_grey())
@@ -946,6 +974,59 @@ async def help(ctx):
         except:
             pass
 
+@client.command(aliases=["score", "stast", "STATS", "Stats"])
+async def stats(ctx, member: d.Member=None):
+    if ctx.channel.type is d.ChannelType.private:
+        await ctx.channel.send('●────────────────────────────●',
+                               embed=d.Embed(title='**Error**', description=f"**{ctx.author.mention} You Can Use "
+                                                                            f"Commands Only In a Server.**",
+                                             colour=d.Colour.red()))
+        return
+    if member is None:
+        member = ctx.author
+    total_games = await client.db.fetch("SELECT total_games FROM last_rivals WHERE user_id = $1", member.id)
+    total_ties = await client.db.fetch("SELECT total_ties FROM last_rivals WHERE user_id = $1", member.id)
+    total_loses = await client.db.fetch("SELECT total_loses FROM last_rivals WHERE user_id = $1", member.id)
+    total_wins = await client.db.fetch("SELECT total_wins FROM last_rivals WHERE user_id = $1", member.id)
 
+    stats_embed = d.Embed(title=f"{member.name}'s Stats",
+                          colour=d.Colour.gold(),
+                          timestamp=datetime.datetime.utcnow())
+    stats_embed.set_thumbnail(url=member.avatar_url)
+    stats_embed.set_footer(icon_url=client.user.avatar_url, text=client.user.name)
+    print(total_games)
+    try:
+        stats_embed.add_field(name="Total Games", value=f"{total_games[0][0]} Games")
+        stats_embed.add_field(name="Total Wins", value=f"{total_wins[0][0]} Wins")
+        stats_embed.add_field(name="Total Ties", value=f"{total_ties[0][0]} Ties")
+        stats_embed.add_field(name="Total Losses", value=f"{total_loses[0][0]} Losses")
+        precent = float(total_wins[0][0])/float(total_games[0][0])*100
+        stats_embed.add_field(name="Winning Percentage", value=f"{precent: .1f}%")
+    except:
+        if total_games == []:
+            await client.db.execute('INSERT INTO last_rivals("user_id") VALUES ($1)',
+                                member.id)
+        stats_embed = d.Embed(title=f"{member.name}'s Stats",
+                              colour=d.Colour.gold(),
+                              timestamp=datetime.datetime.utcnow())
+        try:
+            stats_embed.set_thumbnail(url=member.avatar_url)
+            stats_embed.set_footer(icon_url=client.user.avatar_url, text=client.user.name)
+            total_games = await client.db.fetch("SELECT total_games FROM last_rivals WHERE user_id = $1", member.id)
+            total_ties = await client.db.fetch("SELECT total_ties FROM last_rivals WHERE user_id = $1", member.id)
+            total_loses = await client.db.fetch("SELECT total_loses FROM last_rivals WHERE user_id = $1", member.id)
+            total_wins = await client.db.fetch("SELECT total_wins FROM last_rivals WHERE user_id = $1", member.id)
+            stats_embed.add_field(name="Total Games", value=f"{total_games[0][0]} Games")
+            stats_embed.add_field(name="Total Wins", value=f"{total_wins[0][0]} Wins")
+            stats_embed.add_field(name="Total Ties", value=f"{total_ties[0][0]} Ties")
+            stats_embed.add_field(name="Total Losses", value=f"{total_loses[0][0]} Losses")
+            stats_embed.add_field(name="Winning Percentage", value=f"N/A")
+        except:
+            pass
+    await ctx.send(embed=stats_embed)
+@client.command()
+async def role(ctx, role):
+    created = d.Role.position(id=role)
+    print(created)
 client.loop.run_until_complete(create_db_pool())
 client.run(TOKEN)
